@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # RocketMQ NameServer
+  rocketmq-namesrv:
+    image: apache/rocketmq:4.9.7
+    container_name: booksphere-rocketmq-namesrv
+    ports:
+      - "9876:9876"
+    volumes:
+      - ./data/rocketmq/namesrv/logs:/home/rocketmq/logs
+      - ./data/rocketmq/namesrv/store:/home/rocketmq/store
+    environment:
+      JAVA_OPT_EXT: "-Xms512m -Xmx512m -Xmn256m"
+    command: sh mqnamesrv
+
+  # RocketMQ Broker
+  rocketmq-broker:
+    image: apache/rocketmq:4.9.7
+    container_name: booksphere-rocketmq-broker
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+      - "10912:10912"
+    volumes:
+      - ./data/rocketmq/broker/logs:/home/rocketmq/logs
+      - ./data/rocketmq/broker/store:/home/rocketmq/store
+      - ./data/rocketmq/broker/conf:/home/rocketmq/conf
+    environment:
+      JAVA_OPT_EXT: "-Xms1g -Xmx1g -Xmn512m"
+      NAMESRV_ADDR: "rocketmq-namesrv:9876"
+    command: sh mqbroker -c /home/rocketmq/conf/broker.conf
+    depends_on:
+      - rocketmq-namesrv
+
+  # RocketMQ Console (管理控制台)
+  rocketmq-console:
+    image: apacherocketmq/rocketmq-dashboard:latest
+    container_name: booksphere-rocketmq-console
+    ports:
+      - "8088:8080"
+    environment:
+      JAVA_OPTS: "-Drocketmq.namesrv.addr=rocketmq-namesrv:9876 -Dcom.rocketmq.sendMessageWithVIPChannel=false"
+    depends_on:
+      - rocketmq-namesrv
+      - rocketmq-broker

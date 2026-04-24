@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # Elasticsearch 8.x 集群
+  elasticsearch:
+    image: elasticsearch:8.12.0
+    container_name: booksphere-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - cluster.name=booksphere-es-cluster
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - ./data/elasticsearch/data:/usr/share/elasticsearch/data
+      - ./data/elasticsearch/logs:/usr/share/elasticsearch/logs
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    networks:
+      - booksphere-network
+
+  # Kibana 用于ES可视化管理
+  kibana:
+    image: kibana:8.12.0
+    container_name: booksphere-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - booksphere-network
+
+  # Canal 用于监听MySQL Binlog
+  canal-server:
+    image: canal/canal-server:v1.1.7
+    container_name: booksphere-canal-server
+    environment:
+      - canal.instance.master.address=mysql:3306
+      - canal.instance.dbUsername=root
+      - canal.instance.dbPassword=root
+      - canal.instance.connectionCharset=UTF-8
+      - canal.instance.tsdb.enable=true
+      - canal.instance.gtidon=false
+      - canal.instance.filter.regex=booksphere\\.t_book,booksphere\\.t_post
+      - canal.mq.topic=es_sync_topic
+      - canal.mq.partitionsNum=3
+      - canal.mq.partitionHash=.*\\..*\\..*\\..*\\.id
+    ports:
+      - "11111:11111"
+    depends_on:
+      - mysql
+    networks:
+      - booksphere-network
+
+  # Canal Admin 管理控制台
+  canal-admin:
+    image: canal/canal-admin:v1.1.7
+    container_name: booksphere-canal-admin
+    environment:
+      - spring.datasource.address=mysql:3306
+      - spring.datasource.database=canal_manager
+      - spring.datasource.username=root
+      - spring.datasource.password=root
+      - server.port=8089
+    ports:
+      - "8089:8089"
+    depends_on:
+      - mysql
+    networks:
+      - booksphere-network
+
+networks:
+  booksphere-network:
+    driver: bridge

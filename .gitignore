@@ -1,0 +1,57 @@
+# IDE和编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+*.iml
+*.iws
+*.ipr
+.DS_Store
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+.m2repository
+
+# Node.js和前端
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 运行时文件和数据库
+data/
+*.db
+*.sqlite
+*.sock
+*.pid
+logs/
+temp/
+tmp/
+
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 构建产物
+*.jar
+*.war
+*.ear
+*.zip
+
+# 历史记录
+.history/
+
+# OS
+Thumbs.db
+.history

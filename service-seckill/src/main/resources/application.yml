@@ -1,0 +1,74 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: service-seckill
+  
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/booksphere?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+  
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+  
+  cloud:
+    sentinel:
+      transport:
+        dashboard: localhost:8080
+      eager: true
+
+# RocketMQ 配置
+rocketmq:
+  name-server: localhost:9876
+  producer:
+    group: seckill-producer-group
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
+  consumer:
+    group: seckill-consumer-group
+    consume-thread-max: 4
+    max-reconsume-times: 3
+
+# 秒杀配置
+seckill:
+  # 秒杀订单过期时间（分钟）
+  order-expire-minutes: 15
+  # 库存预热提前时间（分钟）
+  preheat-minutes: 5
+  # 本地缓存过期时间（秒）
+  local-cache-expire-seconds: 60
+  # 秒杀接口隐藏路径长度
+  hidden-path-length: 32
+  # 单用户限流（秒）
+  user-rate-limit-seconds: 1
+  # 网关限流 QPS
+  gateway-qps-limit: 2000
+
+# MyBatis Plus 配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# 日志配置
+logging:
+  level:
+    com.booksphere.seckill: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

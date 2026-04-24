@@ -1,0 +1,98 @@
+server:
+  port: 8086
+  servlet:
+    context-path: /agent-service
+
+spring:
+  application:
+    name: service-agent
+  
+  # Redis配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      password: 
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+  
+  # RocketMQ配置
+  cloud:
+    stream:
+      rocketmq:
+        binder:
+          name-server: localhost:9876
+        bindings:
+          input:
+            consumer:
+              group: bookmate-agent-group
+              orderly: false
+              tags: "*"
+  
+  # Spring AI配置
+  ai:
+    alibaba:
+      qwen:
+        api-key: ${QWEN_API_KEY}
+        chat:
+          options:
+            model: qwen-plus
+            temperature: 0.7
+            max-tokens: 2000
+  
+  # WebSocket配置
+  websocket:
+    enabled: true
+
+# Qdrant向量数据库配置
+qdrant:
+  host: localhost
+  grpc-port: 6334
+  http-port: 6333
+  collection:
+    dialogues: agent_dialogues
+    knowledge: book_knowledge
+
+# BookMate Agent配置
+bookmate:
+  agent:
+    # 破冰搭讪配置
+    icebreaker:
+      enabled: true
+      daily-limit: 1  # 每天最多搭讪1次
+      min-interval-hours: 24  # 最小间隔24小时
+    
+    # 记忆管理配置
+    memory:
+      short-term:
+        max-rounds: 8  # 短期记忆最多保留8轮对话
+        ttl-days: 7    # 过期时间7天
+      long-term:
+        min-quality-score: 0.7  # 最低质量分数才保存到长期记忆
+    
+    # 安全配置
+    security:
+      xss-filter: true
+      user-isolation: true  # 用户记忆隔离
+    
+    # 性能配置
+    performance:
+      timeout-seconds: 30
+      max-retries: 3
+
+# 日志配置
+logging:
+  level:
+    com.booksphere.agent: DEBUG
+    org.springframework.ai: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Nacos配置中心（可选）
+# spring.cloud.nacos.config.server-addr: localhost:8848

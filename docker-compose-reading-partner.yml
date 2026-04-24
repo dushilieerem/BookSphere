@@ -1,0 +1,164 @@
+version: '3.8'
+
+services:
+  # Redis - 用于短期记忆存储
+  redis-reading:
+    image: redis:7.2-alpine
+    container_name: booksphere-redis-reading
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis-reading-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - booksphere-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Qdrant - 向量数据库
+  qdrant-reading:
+    image: qdrant/qdrant:v1.7.4
+    container_name: booksphere-qdrant-reading
+    ports:
+      - "6343:6333"  # HTTP API
+      - "6344:6334"  # gRPC API
+    volumes:
+      - qdrant-reading-data:/qdrant/storage
+    networks:
+      - booksphere-network
+    environment:
+      - QDRANT__SERVICE__GRPC_PORT=6334
+      - QDRANT__SERVICE__HTTP_PORT=6333
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/readyz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Neo4j - 图数据库
+  neo4j:
+    image: neo4j:5.15-community
+    container_name: booksphere-neo4j
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - neo4j-import:/var/lib/neo4j/import
+      - neo4j-plugins:/plugins
+    environment:
+      - NEO4J_AUTH=neo4j/password
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_ACCEPT_LICENSE_AGREEMENT=yes
+      - NEO4J_dbms_memory_heap_initial__size=512m
+      - NEO4J_dbms_memory_heap_max__size=2g
+    networks:
+      - booksphere-network
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "password", "RETURN 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MySQL - 用户阅读进度
+  mysql-reading:
+    image: mysql:8.0
+    container_name: booksphere-mysql-reading
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=booksphere
+      - MYSQL_USER=booksphere
+      - MYSQL_PASSWORD=booksphere123
+    volumes:
+      - mysql-reading-data:/var/lib/mysql
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - booksphere-network
+    command: 
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Reading Partner服务
+  service-reading-partner:
+    build:
+      context: ./service-reading-partner
+      dockerfile: Dockerfile
+    container_name: booksphere-service-reading-partner
+    ports:
+      - "8088:8088"
+    depends_on:
+      redis-reading:
+        condition: service_healthy
+      qdrant-reading:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      mysql-reading:
+        condition: service_healthy
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATA_REDIS_HOST=redis-reading
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_DATA_NEO4J_URI=bolt://neo4j:7687
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-reading:3306/booksphere?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=password
+      - QDRANT_HOST=qdrant-reading
+      - QDRANT_GRPC_PORT=6334
+      - QWEN_MAX_API_KEY=${QWEN_MAX_API_KEY}
+      - QWEN_TURBO_API_KEY=${QWEN_TURBO_API_KEY}
+      - SPRING_CLOUD_STREAM_ROCKETMQ_BINDER_NAME-SERVER=rocketmq-namesrv:9876
+    networks:
+      - booksphere-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/reading-partner-service/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 监控面板（可选）
+  reading-dashboard:
+    image: nginx:alpine
+    container_name: booksphere-reading-dashboard
+    ports:
+      - "8089:80"
+    volumes:
+      - ./service-reading-partner/dashboard:/usr/share/nginx/html
+    networks:
+      - booksphere-network
+    depends_on:
+      - service-reading-partner
+
+volumes:
+  redis-reading-data:
+    driver: local
+  qdrant-reading-data:
+    driver: local
+  neo4j-data:
+    driver: local
+  neo4j-logs:
+    driver: local
+  neo4j-import:
+    driver: local
+  neo4j-plugins:
+    driver: local
+  mysql-reading-data:
+    driver: local
+
+networks:
+  booksphere-network:
+    external: true
+    name: booksphere_default

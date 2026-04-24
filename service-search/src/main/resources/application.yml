@@ -1,0 +1,104 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: service-search
+  
+  # Elasticsearch 配置
+  elasticsearch:
+    uris: http://localhost:9200
+    username: ""
+    password: ""
+  
+  # MySQL 配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/booksphere?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+  
+  # 修复 1: Spring Boot 3.x 必须使用 spring.data.redis 路径
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+  
+  # 修复 2: 合并重复的 cloud 节点
+  cloud:
+    # RocketMQ 配置
+    stream:
+      rocketmq:
+        binder:
+          name-server: localhost:9876
+        bindings:
+          esSyncInput:
+            consumer:
+              group: es-sync-consumer-group
+              orderly: true  # 顺序消费
+              maxReconsumeTimes: 3
+          esSyncOutput:
+            producer:
+              group: es-sync-producer-group
+              transactional: false
+      bindings:
+        esSyncInput:
+          destination: es_sync_topic
+          group: es-sync-consumer-group
+          content-type: application/json
+        esSyncOutput:
+          destination: es_sync_topic
+          content-type: application/json
+    
+    # Sentinel 配置 (合并到 cloud 之下)
+    sentinel:
+      transport:
+        dashboard: localhost:8080
+      eager: true
+
+# MyBatis Plus 配置
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.booksphere.search.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 搜索服务配置
+search:
+  es:
+    # 索引别名配置
+    alias-name: booksphere_search_alias
+    # 当前索引版本
+    current-index-version: v1
+    # 索引分片配置
+    shards: 3
+    replicas: 1
+    # 同步配置
+    sync:
+      batch-size: 1000
+      retry-times: 3
+      retry-interval: 1000
+    # 降级配置
+    fallback:
+      enabled: true
+      mysql-search-limit: 20
+      circuit-breaker:
+        request-volume-threshold: 20
+        sleep-window-in-milliseconds: 5000
+        error-threshold-percentage: 50
+
+# 日志配置
+logging:
+  level:
+    # 修复 3: 使用引号包裹带点的包名，防止 IDE 误报
+    "com.booksphere.search": DEBUG
+    "org.springframework.data.elasticsearch": WARN
+    "org.elasticsearch.client": WARN

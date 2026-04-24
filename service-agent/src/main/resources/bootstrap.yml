@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: service-agent
+  
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        enabled: false  # 暂时禁用配置中心，使用本地配置
+  
+  profiles:
+    active: dev
+
+# 开发环境配置
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  
+  # 开发环境特定配置
+  ai:
+    alibaba:
+      qwen:
+        chat:
+          options:
+            temperature: 0.8  # 开发环境更高创造性
+
+# 测试环境配置
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  
+  # 测试环境特定配置
+  ai:
+    alibaba:
+      qwen:
+        chat:
+          options:
+            temperature: 0.5  # 测试环境更稳定
+
+# 生产环境配置
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  
+  # 生产环境特定配置
+  ai:
+    alibaba:
+      qwen:
+        chat:
+          options:
+            temperature: 0.3  # 生产环境更保守
+            top-p: 0.9

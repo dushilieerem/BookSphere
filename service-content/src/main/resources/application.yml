@@ -1,0 +1,36 @@
+﻿server:
+  port: 8082
+
+spring:
+  application:
+    name: service-content
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/booksphere?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+  # Redis 配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 
+      database: 0
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+
+  ai:
+    dashscope:
+      api-key: ${QWEN_API_KEY}
+      chat:
+        options:
+          model: qwen-plus
+
+# 启用定时任务
+scheduling:
+  enabled: true

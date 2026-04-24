@@ -1,0 +1,69 @@
+server:
+  port: 8081
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  application:
+    name: service-book
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/booksphere?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+  # 修正点1：Redis 配置迁移到 spring.data.redis 下
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+  ai:
+    dashscope:
+      api-key: ${QWEN_API_KEY}
+      chat:
+        options:
+          model: qwen-plus
+      embedding:
+        options:
+          model: text-embedding-v3
+    vectorstore:
+      qdrant:
+        host: localhost
+        port: 6334
+        collection-name: booksphere_docs
+
+# 修正点2：RocketMQ 配置（需要 rocketmq-spring-boot-starter 依赖）
+# 注意：consume-thread-max 等属性在 rocketmq-spring-boot-starter 2.x 中可能不存在，
+# 可改用 spring.rocketmq.consumer.consumeThreadMax，但最好保留原写法（IDE 警告可忽略）
+rocketmq:
+  name-server: localhost:9876
+  producer:
+    group: book-parse-producer-group
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
+  consumer:
+    group: book-parse-consumer-group
+    # 以下两个属性可能不在官方配置中，但可以通过自定义配置类读取，忽略 IDE 警告
+    consume-thread-max: 2
+    max-reconsume-times: 3
+    message-model: CLUSTERING
+
+# 修正点3：自定义配置（IDE 不认识，但可以正常使用，需要自己写 @ConfigurationProperties 类）
+websocket:
+  endpoint: /ws/book-progress
+  allowed-origins: "*"
+  heartbeat-interval: 30
+
+minio:
+  endpoint: http://127.0.0.1:9000
+  access-key: admin
+  secret-key: password
+  bucket-name: booksphere-files

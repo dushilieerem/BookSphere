@@ -1,0 +1,29 @@
+﻿server:
+  port: 8080
+
+spring:
+  application:
+    name: booksphere-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: service-book
+          uri: http://localhost:8081
+          predicates:
+            - Path=/book/**
+        - id: service-content
+          uri: http://localhost:8082
+          predicates:
+            - Path=/post/**
+        - id: service-user
+          uri: http://localhost:8083
+          predicates:
+            - Path=/user/**
+
+jwt:
+  secret: booksphere-very-secret-key-1234567890-abcdefg
+  expiration: 86400000
+  white-list:
+    - /user/login
+    - /user/register
+    - /book/list
